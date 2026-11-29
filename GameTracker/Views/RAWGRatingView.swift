@@ -17,6 +17,7 @@ struct RAWGRatingView: View {
     }
 
     @State private var state: LoadState = .loading
+    @State private var loadedID: Int?
 
     private let rawgService = RAWGService()
 
@@ -35,6 +36,7 @@ struct RAWGRatingView: View {
             }
         }
         .task(id: rawgID) {
+            guard loadedID != rawgID else { return }
             await load()
         }
     }
@@ -98,6 +100,7 @@ struct RAWGRatingView: View {
         do {
             let detail = try await rawgService.fetchGameDetail(id: rawgID)
             state = .loaded(detail)
+            loadedID = rawgID
         } catch {
             // The Task will be cancelled when leaving the view and not cause an error
             guard !Task.isCancelled else { return }
