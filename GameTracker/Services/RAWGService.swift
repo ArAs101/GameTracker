@@ -28,7 +28,29 @@ enum RAWGError: LocalizedError {
 }
 
 struct RAWGService {
+    private let baseURL = "https://api.rawg.io/api"
+
     func searchGames(_ searchTerm: String) async throws -> [RAWGGame] {
+        let response: RAWGSearchResponse = try await request(
+            path: "games",
+            queryItems: [
+                URLQueryItem(name: "search", value: searchTerm),
+                URLQueryItem(name: "page_size", value: "10")
+            ]
+        )
+
+        return response.results
+    }
+
+    /// Fetches detail data for a game
+    func fetchGameDetail(id: Int) async throws -> RAWGGameDetail {
+        try await request(path: "games/\(id)")
+    }
+    
+    private func request<T: Decodable>(
+        path: String,
+        queryItems: [URLQueryItem] = []
+    ) async throws -> T {
         guard let apiKey = Bundle.main.object(
             forInfoDictionaryKey: "RAWG_API_KEY"
         ) as? String,
@@ -38,16 +60,14 @@ struct RAWGService {
         }
 
         guard var components = URLComponents(
-            string: "https://api.rawg.io/api/games"
+            string: "\(baseURL)/\(path)"
         ) else {
             throw RAWGError.invalidURL
         }
 
         components.queryItems = [
-            URLQueryItem(name: "key", value: apiKey),
-            URLQueryItem(name: "search", value: searchTerm),
-            URLQueryItem(name: "page_size", value: "10")
-        ]
+            URLQueryItem(name: "key", value: apiKey)
+        ] + queryItems
 
         guard let url = components.url else {
             throw RAWGError.invalidURL
@@ -68,11 +88,6 @@ struct RAWGService {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
 
-        let searchResponse = try decoder.decode(
-            RAWGSearchResponse.self,
-            from: data
-        )
-
-        return searchResponse.results
+        return try decoder.decode(T.self, from: data)
     }
 }
