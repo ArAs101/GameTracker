@@ -12,7 +12,7 @@ import SwiftData
 struct GameTrackerApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootTabView()
         }
         .modelContainer(for: TrackedGame.self)
     }

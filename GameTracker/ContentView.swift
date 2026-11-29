@@ -65,30 +65,27 @@ struct ContentView: View {
                     )
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    Button {
-                        showingAddGame = true
-                    } label: {
-                        Label(
-                            "Add Game",
-                            systemImage: "plus.rectangle.on.rectangle"
-                        )
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    Link(
-                        "Game data provided by RAWG",
-                        destination: URL(string: "https://rawg.io")!
-                    )
-                    .font(.caption)
-                }
-                .padding()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Link(
+                    "Game data provided by RAWG",
+                    destination: URL(string: "https://rawg.io")!
+                )
+                .font(.caption)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
                 .background(.regularMaterial)
             }
             .navigationTitle("My Tracked Games")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingAddGame = true
+                    } label: {
+                        Label("Add Game", systemImage: "plus")
+                    }
+                }
+            }
             .sheet(isPresented: $showingAddGame) {
                 GameSearchView()
             }

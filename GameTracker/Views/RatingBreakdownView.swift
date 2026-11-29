@@ -59,7 +59,7 @@ struct RatingBreakdownView: View {
 
             Text(countText)
                 .foregroundStyle(.secondary)
-
+            
             Text("(" + shareText + " share)")
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, alignment: .trailing)
