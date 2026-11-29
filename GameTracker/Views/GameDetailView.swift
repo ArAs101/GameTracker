@@ -62,7 +62,7 @@ struct GameDetailView: View {
 
                 // Rating
                 HStack {
-                    Text("Rating")
+                    Text("My rating")
                         .font(.headline)
 
                     Spacer()
@@ -83,7 +83,9 @@ struct GameDetailView: View {
                         }
                     }
                 }
-
+                
+                RAWGRatingView(rawgID: game.rawgID)
+                
                 Divider()
 
                 // Progress log placeholder
