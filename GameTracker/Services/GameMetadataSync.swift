@@ -18,6 +18,11 @@ struct GameMetadataSync {
 
         game.playtimeHours = detail.playtime
         game.genres = detail.genres?.map(\.name) ?? []
+        
+        game.communityRating = detail.rating
+        game.communityRatingsCount = detail.totalRatings ?? 0
+        game.ratingBreakdown = detail.ratingBreakdown
+        
         game.metadataFetchedAt = .now
 
         try context.save()
