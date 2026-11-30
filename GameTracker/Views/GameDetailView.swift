@@ -45,6 +45,8 @@ struct GameDetailView: View {
                     Text(game.displayStatus)
                 }
 
+                Divider()
+                
                 // Rating
                 HStack {
                     Text("My rating")
@@ -59,6 +61,12 @@ struct GameDetailView: View {
                         StarRatingView(rating: game.rating)
                     }
                 }
+                
+                Divider()
+                
+                GameMetadataView(game: game)
+                
+                Divider()
                 
                 RAWGRatingView(rawgID: game.rawgID)
             }
