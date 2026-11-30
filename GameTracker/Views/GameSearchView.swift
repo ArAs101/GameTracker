@@ -141,18 +141,7 @@ struct GameSearchView: View {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    Divider()
-
-                    Link(
-                        "Game data provided by RAWG",
-                        destination: URL(string: "https://rawg.io")!
-                    )
-                    .font(.caption)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                }
-                .background(Color(.systemBackground))
+                RAWGAttributionFooter()
             }
             .alert("Error", isPresented: $showError) {
                 Button("OK", role: .cancel) {}

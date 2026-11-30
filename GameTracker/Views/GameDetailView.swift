@@ -85,32 +85,14 @@ struct GameDetailView: View {
                 }
                 
                 RAWGRatingView(rawgID: game.rawgID)
-                
-                Divider()
-
-                // Progress log placeholder
-                Text("Progress Log")
-                    .font(.title3)
-                    .bold()
-
-                ContentUnavailableView(
-                    "No progress entries yet...",
-                    systemImage: "text.book.closed",
-                    description: Text(
-                        "Progress tracking will be added next."
-                    )
-                )
-
-                Link(
-                    "Game data provided by RAWG",
-                    destination: URL(string: "https://rawg.io")!
-                )
-                .font(.caption)
             }
             .padding()
         }
         .navigationTitle("Game details")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            RAWGAttributionFooter()
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

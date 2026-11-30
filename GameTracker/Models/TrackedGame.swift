@@ -17,6 +17,11 @@ final class TrackedGame {
 
     var status: String
     var rating: Int
+    
+    // RAWG metadata
+    var playtimeHours: Int?
+    var genres: [String]?
+    var metadataFetchedAt: Date?
 
     init(from game: RAWGGame) {
         self.rawgID = game.id
