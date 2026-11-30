@@ -118,11 +118,7 @@ struct PickGameView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(
-            Color.gray.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
+        .cardStyle()
     }
 
     private func pickRandomGame() {
@@ -134,7 +130,7 @@ struct PickGameView: View {
         pickedRawgID = pool.randomElement()?.rawgID
     }
     
-    /// e.g., "80 h average playtime · Action, RPG"
+    // e.g., "80 h average playtime · Action, RPG"
     private func metadataText(for game: TrackedGame) -> String? {
         var parts: [String] = []
 

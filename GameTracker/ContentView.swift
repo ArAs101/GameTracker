@@ -127,10 +127,6 @@ struct ContentView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(
-            Color.gray.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
+        .cardStyle()
     }
 }

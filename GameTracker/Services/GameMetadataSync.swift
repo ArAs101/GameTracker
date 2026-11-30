@@ -9,7 +9,7 @@
 import Foundation
 import SwiftData
 
-/// Fetches playtime and genres from RAWG and saves them locally
+// Fetches playtime and genres from RAWG and saves them locally
 struct GameMetadataSync {
     private let service = RAWGService()
 
