@@ -49,7 +49,7 @@ struct RAWGRatingView: View {
 
         case .loaded(let detail):
             if let rating = detail.rating,
-               let count = detail.ratingsCount,
+               let count = detail.totalRatings,
                count > 0 {
                 ratingSummary(rating: rating, count: count)
             } else {

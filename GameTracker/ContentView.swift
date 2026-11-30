@@ -66,14 +66,7 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Link(
-                    "Game data provided by RAWG",
-                    destination: URL(string: "https://rawg.io")!
-                )
-                .font(.caption)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(.regularMaterial)
+                RAWGAttributionFooter()
             }
             .navigationTitle("My Tracked Games")
             .navigationBarTitleDisplayMode(.large)
