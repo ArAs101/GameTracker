@@ -23,7 +23,7 @@ struct GameMetadataSync {
         try context.save()
     }
     
-    // Fills all games without metadaten. Failed games will be retried at the next iteration
+    // Fills all games without metadata. Failed games will be retried at the next iteration
     func backfill(_ games: [TrackedGame], in context: ModelContext) async {
         for game in games where game.metadataFetchedAt == nil {
             if Task.isCancelled { break }
