@@ -29,7 +29,12 @@ struct PickGameView: View {
         guard let pickedRawgID else { return nil }
         return candidates.first { $0.rawgID == pickedRawgID }
     }
-
+    
+    // Picking again only makes sense if there is another game to pick
+    private var canPick: Bool {
+        pickedGame == nil || candidates.count > 1
+    }
+    
     var body: some View {
         NavigationStack {
             Group {
@@ -60,15 +65,15 @@ struct PickGameView: View {
         ScrollView {
             VStack(spacing: 24) {
                 Text("Don't know what to play next in your backlog? Let's remind you of a game you might've forgotten about!")
-                
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
                 Divider()
-                
-                Spacer()
-                
+
                 Text(
-                    "\(candidates.count == 1 ? "There is only one game" : "There are \(candidates.count) games") in your backlog (Status must be set to Planned or Paused) to pick..."
+                    "\(candidates.count == 1 ? "There is only one game" : "There are \(candidates.count) games") in your backlog (Status must be set to Planned or Paused) to pick from..."
                 )
                 .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let game = pickedGame {
                     NavigationLink {
@@ -77,22 +82,37 @@ struct PickGameView: View {
                         pickedCard(game)
                     }
                     .buttonStyle(.plain)
+                    .id(game.rawgID)
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
                 }
 
-                Button {
-                    pickRandomGame()
-                } label: {
-                    Label(
-                        pickedGame == nil ? "Pick a game for me" : "Pick again",
-                        systemImage: "dice"
-                    )
-                    .frame(maxWidth: .infinity)
+                pickButton
+
+                if !canPick {
+                    Text("That's the only game in your backlog. Set more games to Planned or Paused to have something else to pick from.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
             }
             .padding()
         }
+    }
+
+    private var pickButton: some View {
+        Button {
+            pickRandomGame()
+        } label: {
+            Label(
+                pickedGame == nil ? "Pick a game for me" : "Pick again",
+                systemImage: "dice"
+            )
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(!canPick)
+        .sensoryFeedback(.selection, trigger: pickedRawgID)
     }
 
     private func pickedCard(_ game: TrackedGame) -> some View {
@@ -127,7 +147,9 @@ struct PickGameView: View {
             ? candidates.filter { $0.rawgID != pickedRawgID }
             : candidates
 
-        pickedRawgID = pool.randomElement()?.rawgID
+        withAnimation(.spring(duration: 0.4)) {
+            pickedRawgID = pool.randomElement()?.rawgID
+        }
     }
     
     // e.g., "80 h average playtime · Action, RPG"
