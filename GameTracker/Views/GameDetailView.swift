@@ -72,16 +72,7 @@ struct GameDetailView: View {
                         Text("Not rated")
                             .foregroundStyle(.secondary)
                     } else {
-                        HStack(spacing: 4) {
-                            ForEach(1...5, id: \.self) { star in
-                                Image(
-                                    systemName: star <= game.rating
-                                        ? "star.fill"
-                                        : "star"
-                                )
-                                .foregroundStyle(.orange)
-                            }
-                        }
+                        StarRatingView(rating: game.rating)
                     }
                 }
                 

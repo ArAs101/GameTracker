@@ -129,18 +129,7 @@ struct ContentView: View {
                     .font(.subheadline)
 
                 if game.rating > 0 {
-                    HStack(spacing: 4) {
-                        ForEach(1...5, id: \.self) { star in
-                            Image(
-                                systemName: star <= game.rating
-                                    ? "star.fill"
-                                    : "star"
-                            )
-                            .foregroundStyle(.orange)
-                            .font(.subheadline)
-                        }
-                    }
-                    .accessibilityLabel("\(game.rating) out of 5 stars")
+                    StarRatingView(rating: game.rating, font: .subheadline)
                 } else {
                     Text("Not rated")
                         .font(.caption)
