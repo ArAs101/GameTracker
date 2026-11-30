@@ -16,4 +16,21 @@ extension View {
                 in: RoundedRectangle(cornerRadius: 12)
             )
     }
-}
+    
+    // Standard error alert, shown as long as "message" is not nil
+    func errorAlert(_ title: String, message: Binding<String?>) -> some View {
+        alert(
+            title,
+            isPresented: Binding<Bool>(
+                get: { message.wrappedValue != nil },
+                set: { (isShown: Bool) in
+                    if !isShown { message.wrappedValue = nil }
+                }
+            ),
+            presenting: message.wrappedValue
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { text in
+            Text(text)
+        }
+    }}

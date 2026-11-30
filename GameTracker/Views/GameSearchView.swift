@@ -33,8 +33,7 @@ struct GameSearchView: View {
     @State private var results: [RAWGGame] = []
     @State private var isLoading = false
     @State private var hasSearched = false
-    @State private var showError = false
-    @State private var errorMessage = ""
+    @State private var errorMessage: String?
     @State private var searchTask: Task<Void, Never>?
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var lastStartedQuery: String?
@@ -134,11 +133,7 @@ struct GameSearchView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 RAWGAttributionFooter()
             }
-            .alert("Error", isPresented: $showError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(errorMessage)
-            }
+            .errorAlert("Error", message: $errorMessage)
             .onDisappear {
                 searchTask?.cancel()
             }
@@ -217,7 +212,6 @@ struct GameSearchView: View {
 
             isLoading = false
             errorMessage = error.localizedDescription
-            showError = true
         }
     }
 
@@ -232,7 +226,6 @@ struct GameSearchView: View {
         } catch {
             modelContext.delete(trackedGame)
             errorMessage = error.localizedDescription
-            showError = true
         }
     }
 }

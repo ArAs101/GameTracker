@@ -15,40 +15,13 @@ struct ContentView: View {
 
     @State private var showingAddGame = false
     @State private var gameToDelete: TrackedGame?
-    @State private var showDeleteError = false
-    @State private var deleteErrorMessage = ""
+    @State private var deleteError: String?
     
     var body: some View {
         NavigationStack {
             List {
                 ForEach(games) { game in
-                    NavigationLink {
-                        GameDetailView(game: game)
-                    } label: {
-                        gameCard(game)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(
-                        EdgeInsets(
-                            top: 6,
-                            leading: 16,
-                            bottom: 6,
-                            trailing: 16
-                        )
-                    )
-                    .swipeActions(
-                        edge: .trailing,
-                        allowsFullSwipe: false
-                    ) {
-                        Button {
-                            gameToDelete = game
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                        .tint(.red)
-                    }
+                    gameRow(game)
                 }
             }
             .listStyle(.plain)
@@ -83,21 +56,42 @@ struct ContentView: View {
             .confirmGameDeletion(for: $gameToDelete) { game in
                 deleteGame(game)
             }
-            .alert("Delete failed", isPresented: $showDeleteError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(deleteErrorMessage)
-            }
+            .errorAlert("Delete failed", message: $deleteError)
         }
     }
 
+    private func gameRow(_ game: TrackedGame) -> some View {
+        NavigationLink {
+            GameDetailView(game: game)
+        } label: {
+            gameCard(game)
+        }
+        .buttonStyle(.plain)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(
+            EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
+        )
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteButton(for: game)
+        }
+    }
+
+    private func deleteButton(for game: TrackedGame) -> some View {
+        Button {
+            gameToDelete = game
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .tint(.red)
+    }
+    
     private func deleteGame(_ game: TrackedGame) {
         withAnimation {
             do {
                 try modelContext.deleteAndSave(game)
             } catch {
-                deleteErrorMessage = error.localizedDescription
-                showDeleteError = true
+                deleteError = error.localizedDescription
             }
         }
     }

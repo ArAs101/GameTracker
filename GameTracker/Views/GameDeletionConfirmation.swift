@@ -16,9 +16,11 @@ private struct GameDeletionConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(
             "Delete game?",
-            isPresented: Binding(
+            isPresented: Binding<Bool>(
                 get: { game != nil },
-                set: { if !$0 { game = nil } }
+                set: { (isShown: Bool) in
+                    if !isShown { game = nil }
+                }
             ),
             presenting: game
         ) { game in

@@ -19,8 +19,7 @@ struct GameEditView: View {
     @State private var selectedStatus: String
     @State private var selectedRating: Int
 
-    @State private var showSaveError = false
-    @State private var errorMessage = ""
+    @State private var saveError: String?
 
     init(game: TrackedGame, onDelete: @escaping () -> Void = {}) {
         self.game = game
@@ -118,11 +117,7 @@ struct GameEditView: View {
                 .fontWeight(.semibold)
             }
         }
-        .alert("Save failed", isPresented: $showSaveError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage)
-        }
+        .errorAlert("Save failed", message: $saveError)
         .confirmGameDeletion(for: $gameToDelete) { _ in
             onDelete()
             dismiss()
@@ -138,8 +133,7 @@ struct GameEditView: View {
             dismiss()
         } catch {
             modelContext.rollback()
-            errorMessage = error.localizedDescription
-            showSaveError = true
+            saveError = error.localizedDescription
         }
     }
 }
