@@ -125,7 +125,7 @@ struct ContentView: View {
                 Text(game.releaseYear)
                     .foregroundStyle(.secondary)
 
-                Text("Status: \(game.status.isEmpty ? "-" : game.status)")
+                Text("Status: \(game.displayStatus)")
                     .font(.subheadline)
 
                 if game.rating > 0 {

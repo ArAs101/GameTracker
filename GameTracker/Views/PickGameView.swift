@@ -120,7 +120,7 @@ struct PickGameView: View {
                 Text(game.releaseYear)
                     .foregroundStyle(.secondary)
 
-                Text("Status: \(game.status)")
+                Text("Status: \(game.displayStatus)")
                     .font(.subheadline)
                 if let details = metadataText(for: game) {
                     Text(details)

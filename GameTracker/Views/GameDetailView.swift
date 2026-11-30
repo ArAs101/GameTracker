@@ -58,11 +58,7 @@ struct GameDetailView: View {
 
                     Spacer()
 
-                    Text(
-                        game.status.isEmpty
-                            ? "-"
-                            : game.status
-                    )
+                    Text(game.displayStatus)
                 }
 
                 // Rating

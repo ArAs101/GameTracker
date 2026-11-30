@@ -40,4 +40,9 @@ final class TrackedGame {
 
         return String(releaseDate.prefix(4))
     }
+    
+    // Status for display, "-" if none is set
+    var displayStatus: String {
+        status.isEmpty ? "-" : status
+    }
 }
