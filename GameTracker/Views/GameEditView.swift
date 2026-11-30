@@ -8,14 +8,6 @@
 import SwiftUI
 import SwiftData
 
-enum GameStatus: String, CaseIterable {
-    case planned = "Planned"
-    case playing = "Playing"
-    case paused = "Paused"
-    case completed = "Completed"
-    case dropped = "Dropped"
-}
-
 struct GameEditView: View {
     let game: TrackedGame
     let onDelete: () -> Void
