@@ -42,7 +42,7 @@ struct RAWGService {
         return response.results
     }
 
-    /// Fetches detail data for a game
+    // Fetches detail data for a game
     func fetchGameDetail(id: Int) async throws -> RAWGGameDetail {
         try await request(path: "games/\(id)")
     }

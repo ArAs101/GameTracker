@@ -8,28 +8,22 @@
 import SwiftUI
 import SwiftData
 
-enum GameStatus: String, CaseIterable {
-    case planned = "Planned"
-    case playing = "Playing"
-    case paused = "Paused"
-    case completed = "Completed"
-    case dropped = "Dropped"
-}
-
 struct GameEditView: View {
     let game: TrackedGame
+    let onDelete: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @State private var gameToDelete: TrackedGame?
 
     @State private var selectedStatus: String
     @State private var selectedRating: Int
 
-    @State private var showSaveError = false
-    @State private var errorMessage = ""
+    @State private var saveError: String?
 
-    init(game: TrackedGame) {
+    init(game: TrackedGame, onDelete: @escaping () -> Void = {}) {
         self.game = game
+        self.onDelete = onDelete
 
         _selectedStatus = State(initialValue: game.status)
         _selectedRating = State(initialValue: game.rating)
@@ -40,19 +34,7 @@ struct GameEditView: View {
             // Game information
             Section {
                 HStack(spacing: 12) {
-                    AsyncImage(
-                        url: game.coverURL.flatMap {
-                            URL(string: $0)
-                        }
-                    ) { image in
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } placeholder: {
-                        Image(systemName: "gamecontroller.fill")
-                    }
-                    .frame(width: 65, height: 85)
-                    .clipped()
+                    GameCoverView(url: game.coverImageURL, width: 65, height: 85)
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(game.title)
@@ -112,6 +94,12 @@ struct GameEditView: View {
                 }
                 .disabled(selectedRating == 0)
             }
+            
+            Section {
+                Button("Delete Game", role: .destructive) {
+                    gameToDelete = game
+                }
+            }
         }
         .navigationTitle("Edit Game details")
         .navigationBarTitleDisplayMode(.inline)
@@ -129,10 +117,10 @@ struct GameEditView: View {
                 .fontWeight(.semibold)
             }
         }
-        .alert("Save failed", isPresented: $showSaveError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage)
+        .errorAlert("Save failed", message: $saveError)
+        .confirmGameDeletion(for: $gameToDelete) { _ in
+            onDelete()
+            dismiss()
         }
     }
 
@@ -145,8 +133,7 @@ struct GameEditView: View {
             dismiss()
         } catch {
             modelContext.rollback()
-            errorMessage = error.localizedDescription
-            showSaveError = true
+            saveError = error.localizedDescription
         }
     }
 }

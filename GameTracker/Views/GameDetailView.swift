@@ -6,11 +6,16 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct GameDetailView: View {
     let game: TrackedGame
 
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
     @State private var showingEdit = false
+    @State private var deletionRequested = false
 
     var body: some View {
         ScrollView {
@@ -18,23 +23,7 @@ struct GameDetailView: View {
 
                 // Game information
                 HStack(alignment: .top, spacing: 16) {
-                    AsyncImage(
-                        url: game.coverURL.flatMap {
-                            URL(string: $0)
-                        }
-                    ) { image in
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } placeholder: {
-                        Image(systemName: "gamecontroller.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(width: 110, height: 145)
-                    .clipped()
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 10)
-                    )
+                    GameCoverView(url: game.coverImageURL, width: 110, height: 145, cornerRadius: 10)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text(game.title)
@@ -53,11 +42,7 @@ struct GameDetailView: View {
 
                     Spacer()
 
-                    Text(
-                        game.status.isEmpty
-                            ? "-"
-                            : game.status
-                    )
+                    Text(game.displayStatus)
                 }
 
                 // Rating
@@ -71,16 +56,7 @@ struct GameDetailView: View {
                         Text("Not rated")
                             .foregroundStyle(.secondary)
                     } else {
-                        HStack(spacing: 4) {
-                            ForEach(1...5, id: \.self) { star in
-                                Image(
-                                    systemName: star <= game.rating
-                                        ? "star.fill"
-                                        : "star"
-                                )
-                                .foregroundStyle(.orange)
-                            }
-                        }
+                        StarRatingView(rating: game.rating)
                     }
                 }
                 
@@ -103,9 +79,22 @@ struct GameDetailView: View {
                 .accessibilityLabel("Edit game")
             }
         }
-        .sheet(isPresented: $showingEdit) {
+        .sheet(isPresented: $showingEdit, onDismiss: {
+            // Sheet is gone -> leave detail View
+            if deletionRequested {
+                dismiss()
+            }
+        }) {
             NavigationStack {
-                GameEditView(game: game)
+                GameEditView(game: game) {
+                    deletionRequested = true
+                }
+            }
+        }
+        .onDisappear {
+            // Delete the game only now so o View will show it afterwards
+            if deletionRequested {
+                try? modelContext.deleteAndSave(game)
             }
         }
     }

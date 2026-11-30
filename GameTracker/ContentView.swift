@@ -15,42 +15,13 @@ struct ContentView: View {
 
     @State private var showingAddGame = false
     @State private var gameToDelete: TrackedGame?
-    @State private var showDeleteConfirmation = false
-    @State private var showDeleteError = false
-    @State private var deleteErrorMessage = ""
+    @State private var deleteError: String?
     
     var body: some View {
         NavigationStack {
             List {
                 ForEach(games) { game in
-                    NavigationLink {
-                        GameDetailView(game: game)
-                    } label: {
-                        gameCard(game)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(
-                        EdgeInsets(
-                            top: 6,
-                            leading: 16,
-                            bottom: 6,
-                            trailing: 16
-                        )
-                    )
-                    .swipeActions(
-                        edge: .trailing,
-                        allowsFullSwipe: false
-                    ) {
-                        Button {
-                            gameToDelete = game
-                            showDeleteConfirmation = true
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                        .tint(.red)
-                    }
+                    gameRow(game)
                 }
             }
             .listStyle(.plain)
@@ -82,60 +53,52 @@ struct ContentView: View {
             .sheet(isPresented: $showingAddGame) {
                 GameSearchView()
             }
-            .alert(
-                "Delete game?",
-                isPresented: $showDeleteConfirmation,
-                presenting: gameToDelete
-            ) { game in
-                Button("Cancel", role: .cancel) {
-                    gameToDelete = nil
-                }
-
-                Button("Delete", role: .destructive) {
-                    deleteGame(game)
-                    gameToDelete = nil
-                }
-            } message: { game in
-                Text(
-                    "Are you sure you want to delete \(game.title) and all associated data? This action cannot be undone."
-                )
+            .confirmGameDeletion(for: $gameToDelete) { game in
+                deleteGame(game)
             }
-            .alert("Delete failed", isPresented: $showDeleteError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(deleteErrorMessage)
-            }
+            .errorAlert("Delete failed", message: $deleteError)
         }
+    }
+
+    private func gameRow(_ game: TrackedGame) -> some View {
+        NavigationLink {
+            GameDetailView(game: game)
+        } label: {
+            gameCard(game)
+        }
+        .buttonStyle(.plain)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(
+            EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
+        )
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            deleteButton(for: game)
+        }
+    }
+
+    private func deleteButton(for game: TrackedGame) -> some View {
+        Button {
+            gameToDelete = game
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .tint(.red)
     }
     
     private func deleteGame(_ game: TrackedGame) {
         withAnimation {
-            modelContext.delete(game)
             do {
-                try modelContext.save()
+                try modelContext.deleteAndSave(game)
             } catch {
-                modelContext.rollback()
-                deleteErrorMessage = error.localizedDescription
-                showDeleteError = true
+                deleteError = error.localizedDescription
             }
         }
     }
     
     private func gameCard(_ game: TrackedGame) -> some View {
         HStack(spacing: 14) {
-            AsyncImage(
-                url: game.coverURL.flatMap { URL(string: $0) }
-            ) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 80, height: 100)
-            .clipped()
+            GameCoverView(url: game.coverImageURL, width: 80, height: 100)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(game.title)
@@ -144,22 +107,11 @@ struct ContentView: View {
                 Text(game.releaseYear)
                     .foregroundStyle(.secondary)
 
-                Text("Status: \(game.status.isEmpty ? "-" : game.status)")
+                Text("Status: \(game.displayStatus)")
                     .font(.subheadline)
 
                 if game.rating > 0 {
-                    HStack(spacing: 4) {
-                        ForEach(1...5, id: \.self) { star in
-                            Image(
-                                systemName: star <= game.rating
-                                    ? "star.fill"
-                                    : "star"
-                            )
-                            .foregroundStyle(.orange)
-                            .font(.subheadline)
-                        }
-                    }
-                    .accessibilityLabel("\(game.rating) out of 5 stars")
+                    StarRatingView(rating: game.rating, font: .subheadline)
                 } else {
                     Text("Not rated")
                         .font(.caption)
@@ -169,10 +121,6 @@ struct ContentView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(
-            Color.gray.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
+        .cardStyle()
     }
 }

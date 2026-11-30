@@ -22,6 +22,15 @@ enum AppFormat {
         )
     }
     
+    // "2022-02-25" -> "2022"; no date -> "Unknown year"
+    static func releaseYear(from date: String?) -> String {
+        guard let date else {
+            return "Unknown year"
+        }
+
+        return String(date.prefix(4))
+    }
+    
     static func percent(_ fraction: Double) -> String {
         fraction.formatted(
             .percent

@@ -34,10 +34,16 @@ final class TrackedGame {
     }
 
     var releaseYear: String {
-        guard let releaseDate else {
-            return "Unknown year"
-        }
-
-        return String(releaseDate.prefix(4))
+        AppFormat.releaseYear(from: releaseDate)
+    }
+    
+    // Status for display, "-" if none is set
+    var displayStatus: String {
+        status.isEmpty ? "-" : status
+    }
+    
+    // Cover as URL (stored as String)
+    var coverImageURL: URL? {
+        coverURL.flatMap { URL(string: $0) }
     }
 }

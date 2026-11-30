@@ -97,20 +97,7 @@ struct PickGameView: View {
 
     private func pickedCard(_ game: TrackedGame) -> some View {
         HStack(spacing: 14) {
-            AsyncImage(
-                url: game.coverURL.flatMap { URL(string: $0) }
-            ) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 110, height: 145)
-            .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            GameCoverView(url: game.coverImageURL, width: 110, height: 145, cornerRadius: 10)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(game.title)
@@ -120,7 +107,7 @@ struct PickGameView: View {
                 Text(game.releaseYear)
                     .foregroundStyle(.secondary)
 
-                Text("Status: \(game.status)")
+                Text("Status: \(game.displayStatus)")
                     .font(.subheadline)
                 if let details = metadataText(for: game) {
                     Text(details)
@@ -131,11 +118,7 @@ struct PickGameView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(
-            Color.gray.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
+        .cardStyle()
     }
 
     private func pickRandomGame() {
@@ -147,7 +130,7 @@ struct PickGameView: View {
         pickedRawgID = pool.randomElement()?.rawgID
     }
     
-    /// e.g., "80 h average playtime · Action, RPG"
+    // e.g., "80 h average playtime · Action, RPG"
     private func metadataText(for game: TrackedGame) -> String? {
         var parts: [String] = []
 
