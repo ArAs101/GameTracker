@@ -10,7 +10,7 @@ import SwiftData
 
 struct GameDetailView: View {
     let game: TrackedGame
-
+    
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     
@@ -19,44 +19,45 @@ struct GameDetailView: View {
     
     // true if loading the RAWG data failed
     @State private var syncFailed = false
+    @State private var refreshError: String?
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-
+                
                 // Game information
                 HStack(alignment: .top, spacing: 16) {
                     GameCoverView(url: game.coverImageURL, width: 110, height: 145, cornerRadius: 10)
-
+                    
                     VStack(alignment: .leading, spacing: 8) {
                         Text(game.title)
                             .font(.title3)
                             .bold()
-
+                        
                         Text(game.releaseYear)
                             .foregroundStyle(.secondary)
                     }
                 }
-
+                
                 // Status
                 HStack {
                     Text("Status")
                         .font(.headline)
-
+                    
                     Spacer()
-
+                    
                     Text(game.displayStatus)
                 }
-
+                
                 Divider()
                 
                 // Rating
                 HStack {
                     Text("My rating")
                         .font(.headline)
-
+                    
                     Spacer()
-
+                    
                     if game.rating == 0 {
                         Text("Not rated")
                             .foregroundStyle(.secondary)
@@ -71,14 +72,28 @@ struct GameDetailView: View {
                 
                 Divider()
                 
-                RAWGRatingView(game: game, loadFailed: syncFailed, onRetry: { Task { await syncIfNeeded() } }
+                RAWGRatingView(
+                    game: game,
+                    loadFailed: syncFailed,
+                    onRetry: { Task { await refreshMetadata(force: true) } }
                 )
+                
+                if let fetchedAt = game.metadataFetchedAt {
+                    Text("RAWG data updated \(AppFormat.relativeDate(fetchedAt))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .padding()
         }
         .task(id: game.rawgID) {
-            await syncIfNeeded()
+            await refreshMetadata()
         }
+        .refreshable {
+            await refreshMetadata(force: true)
+        }
+        .errorAlert("Refresh failed", message: $refreshError)
         .navigationTitle("Game details")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -114,18 +129,24 @@ struct GameDetailView: View {
         }
     }
     
-    // Loads the RAWG data once, afterwards only if it is missing or older than two weeks
-    private func syncIfNeeded() async {
-        guard game.needsMetadataRefresh else { return }
-
+    // Loads the RAWG data if it is missing or older than two weeks. "force" ignores that and always loads
+    private func refreshMetadata(force: Bool = false) async {
+        guard force || game.needsMetadataRefresh else { return }
+        
         syncFailed = false
-
+        
         do {
             try await GameMetadataSync().refresh(game, in: modelContext)
         } catch {
-            // A cancelled task (e.g., leaving the screen) is not considered a failure
-            if !Task.isCancelled {
-                syncFailed = true
+            // A cancelled task (e.g., leaving the screen) is not a failure
+            guard !Task.isCancelled else { return }
+            
+            syncFailed = true
+            
+            // A manual refresh needs visible feedback, a background one does not
+            if force {
+                refreshError = error.localizedDescription
             }
         }
-    }}
+    }
+}
