@@ -20,7 +20,7 @@ struct RAWGGameDetail: Decodable, Sendable {
         ratingBreakdown.contains { $0.count > 0 }
     }
 
-    // Total number of Ratings = Sum of the Categories Fallback: ratings_count
+    // Total number of Ratings = Sum of the Categories. Fallback: ratingsCount
     var totalRatings: Int? {
         let sum = (ratings ?? []).reduce(0) { $0 + $1.count }
         return sum > 0 ? sum : ratingsCount
@@ -28,7 +28,7 @@ struct RAWGGameDetail: Decodable, Sendable {
 }
 
 // One Rating Category, e.g., "exceptional" with 1,010 ratings
-struct RAWGRatingBucket: Decodable, Sendable, Identifiable {
+struct RAWGRatingBucket: Codable, Sendable, Identifiable {
     let title: String
     let count: Int
 

@@ -18,16 +18,43 @@ struct GameMetadataSync {
 
         game.playtimeHours = detail.playtime
         game.genres = detail.genres?.map(\.name) ?? []
+        
+        game.communityRating = detail.rating
+        game.communityRatingsCount = detail.totalRatings ?? 0
+        game.ratingBreakdown = detail.ratingBreakdown
+        
         game.metadataFetchedAt = .now
 
         try context.save()
     }
     
-    // Fills all games without metadata. Failed games will be retried at the next iteration
+    // Fills all games whose data is missing or stale. Failed games will be retried the next time
     func backfill(_ games: [TrackedGame], in context: ModelContext) async {
-        for game in games where game.metadataFetchedAt == nil {
+        for game in games where game.needsMetadataRefresh {
             if Task.isCancelled { break }
-            try? await refresh(game, in: context)
+
+            do {
+                try await refresh(game, in: context)
+            } catch {
+                // Offline, invalid key or used-up API quota would fail for every other game too. Stop instead of sending one failing request per game to save on API requests
+                if isGlobalFailure(error) { break }
+            }
+        }
+    }
+
+    private func isGlobalFailure(_ error: Error) -> Bool {
+        if error is URLError { return true }
+
+        guard let rawgError = error as? RAWGError else { return false }
+
+        switch rawgError {
+        case .missingAPIKey:
+            return true
+            // It's unclear what error code would be returned if the API quota is used up, so below are some likely status codes enumerated to be returned
+        case .httpError(let status):
+            return status == 401 || status == 403 || status == 429
+        case .invalidURL, .invalidResponse:
+            return false
         }
     }
 }

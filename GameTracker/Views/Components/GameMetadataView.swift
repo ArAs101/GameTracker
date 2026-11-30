@@ -7,30 +7,25 @@
 
 
 import SwiftUI
-import SwiftData
 
-// Average playtime and genres of a game. Loads the data from RAWG if it is not stored yet
+// Average playtime and genres of a game, read from the local copy of the RAWG data
 struct GameMetadataView: View {
     let game: TrackedGame
 
-    @Environment(\.modelContext) private var modelContext
-
-    @State private var loadFailed = false
+    // true if loading failed and there is nothing stored to show
+    let loadFailed: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             playtimeRow
 
-            Divider()
-            
             if let genres = game.genres, !genres.isEmpty {
+                Divider()
+
                 genreSection(genres)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: game.rawgID) {
-            await loadIfNeeded()
-        }
     }
 
     private var playtimeRow: some View {
@@ -69,21 +64,6 @@ struct GameMetadataView: View {
                         .padding(.vertical, 6)
                         .background(Color.gray.opacity(0.15), in: Capsule())
                 }
-            }
-        }
-    }
-
-    private func loadIfNeeded() async {
-        guard game.metadataFetchedAt == nil else { return }
-
-        loadFailed = false
-
-        do {
-            try await GameMetadataSync().refresh(game, in: modelContext)
-        } catch {
-            // A cancelled task (e.g., after a tab switch) is not a failure
-            if !Task.isCancelled {
-                loadFailed = true
             }
         }
     }

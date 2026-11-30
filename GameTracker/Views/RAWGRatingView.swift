@@ -7,66 +7,56 @@
 
 import SwiftUI
 
+// Community rating from RAWG, read from the local copy of the data
 struct RAWGRatingView: View {
-    let rawgID: Int
+    let game: TrackedGame
 
-    private enum LoadState {
-        case loading
-        case loaded(RAWGGameDetail)
-        case failed
-    }
-
-    @State private var state: LoadState = .loading
-    @State private var loadedID: Int?
-
-    private let rawgService = RAWGService()
+    // true if loading failed and there is nothing stored to show
+    let loadFailed: Bool
+    let onRetry: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Community rating")
                     .font(.headline)
-                
+
                 Spacer()
-                
+
                 content
             }
-            if case .loaded(let detail) = state, detail.hasBreakdown {
-                RatingBreakdownView(buckets: detail.ratingBreakdown)
+
+            if !breakdown.isEmpty {
+                RatingBreakdownView(buckets: breakdown)
             }
         }
-        .task(id: rawgID) {
-            guard loadedID != rawgID else { return }
-            await load()
-        }
+    }
+
+    // Only show the breakdown if at least one category has ratings
+    private var breakdown: [RAWGRatingBucket] {
+        let buckets = game.ratingBreakdown ?? []
+        return buckets.contains { $0.count > 0 } ? buckets : []
     }
 
     @ViewBuilder
     private var content: some View {
-        switch state {
-        case .loading:
-            ProgressView()
-
-        case .loaded(let detail):
-            if let rating = detail.rating,
-               let count = detail.totalRatings,
-               count > 0 {
+        if let count = game.communityRatingsCount {
+            if let rating = game.communityRating, count > 0 {
                 ratingSummary(rating: rating, count: count)
             } else {
                 Text("No ratings yet")
                     .foregroundStyle(.secondary)
             }
-
-        case .failed:
+        } else if loadFailed {
             HStack(spacing: 8) {
                 Text("Unavailable")
                     .foregroundStyle(.secondary)
 
-                Button("Retry") {
-                    Task { await load() }
-                }
-                .buttonStyle(.borderless)
+                Button("Retry", action: onRetry)
+                    .buttonStyle(.borderless)
             }
+        } else {
+            ProgressView()
         }
     }
 
@@ -92,19 +82,5 @@ struct RAWGRatingView: View {
         .accessibilityLabel(
             "Community rating: \(average) out of 5, based on \(countText) \(noun)"
         )
-    }
-
-    private func load() async {
-        state = .loading
-
-        do {
-            let detail = try await rawgService.fetchGameDetail(id: rawgID)
-            state = .loaded(detail)
-            loadedID = rawgID
-        } catch {
-            // The Task will be cancelled when leaving the view and not cause an error
-            guard !Task.isCancelled else { return }
-            state = .failed
-        }
     }
 }
