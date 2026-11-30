@@ -35,19 +35,7 @@ struct GameEditView: View {
             // Game information
             Section {
                 HStack(spacing: 12) {
-                    AsyncImage(
-                        url: game.coverURL.flatMap {
-                            URL(string: $0)
-                        }
-                    ) { image in
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } placeholder: {
-                        Image(systemName: "gamecontroller.fill")
-                    }
-                    .frame(width: 65, height: 85)
-                    .clipped()
+                    GameCoverView(url: game.coverImageURL, width: 65, height: 85)
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(game.title)

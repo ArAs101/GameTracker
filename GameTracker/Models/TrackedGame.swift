@@ -41,4 +41,9 @@ final class TrackedGame {
     var displayStatus: String {
         status.isEmpty ? "-" : status
     }
+    
+    // Cover as URL (stored as String)
+    var coverImageURL: URL? {
+        coverURL.flatMap { URL(string: $0) }
+    }
 }

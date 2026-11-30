@@ -97,20 +97,7 @@ struct PickGameView: View {
 
     private func pickedCard(_ game: TrackedGame) -> some View {
         HStack(spacing: 14) {
-            AsyncImage(
-                url: game.coverURL.flatMap { URL(string: $0) }
-            ) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 110, height: 145)
-            .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            GameCoverView(url: game.coverImageURL, width: 110, height: 145, cornerRadius: 10)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(game.title)

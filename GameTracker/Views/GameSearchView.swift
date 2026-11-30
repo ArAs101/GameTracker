@@ -73,16 +73,7 @@ struct GameSearchView: View {
                 List {
                     ForEach(results) { game in
                         HStack(spacing: 12) {
-                            AsyncImage(url: game.backgroundImage) { image in
-                                image
-                                    .resizable()
-                                    .scaledToFill()
-                            } placeholder: {
-                                Image(systemName: "gamecontroller.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(width: 60, height: 75)
-                            .clipped()
+                            GameCoverView(url: game.backgroundImage, width: 60, height: 75)
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(game.name)

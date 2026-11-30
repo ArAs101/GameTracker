@@ -104,19 +104,7 @@ struct ContentView: View {
     
     private func gameCard(_ game: TrackedGame) -> some View {
         HStack(spacing: 14) {
-            AsyncImage(
-                url: game.coverURL.flatMap { URL(string: $0) }
-            ) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 80, height: 100)
-            .clipped()
+            GameCoverView(url: game.coverImageURL, width: 80, height: 100)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(game.title)
