@@ -38,6 +38,9 @@ struct GameSearchView: View {
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var lastStartedQuery: String?
     
+    // Results per search term while this sheet is open, so repeating a search costs no request
+    @State private var searchCache: [String: [RAWGGame]] = [:]
+    
     private let rawgService = RAWGService()
     
     private var currentQuery: String {
@@ -190,9 +193,15 @@ struct GameSearchView: View {
         do {
             try Task.checkCancellation()
 
-            print("RAWG search: \(query)")
+            let cacheKey = query.lowercased()
+            let games: [RAWGGame]
 
-            let games = try await rawgService.searchGames(query)
+            if let cached = searchCache[cacheKey] {
+                games = cached
+            } else {
+                games = try await rawgService.searchGames(query)
+                searchCache[cacheKey] = games
+            }
 
             try Task.checkCancellation()
 
