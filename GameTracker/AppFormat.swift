@@ -31,6 +31,16 @@ enum AppFormat {
         return String(date.prefix(4))
     }
     
+    // e.g., "2 hours ago" or "now"
+    static func relativeDate(_ date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .full
+        formatter.dateTimeStyle = .named
+
+        return formatter.localizedString(for: date, relativeTo: .now)
+    }
+    
     static func percent(_ fraction: Double) -> String {
         fraction.formatted(
             .percent
