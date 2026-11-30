@@ -18,9 +18,11 @@ enum GameStatus: String, CaseIterable {
 
 struct GameEditView: View {
     let game: TrackedGame
+    let onDelete: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @State private var gameToDelete: TrackedGame?
 
     @State private var selectedStatus: String
     @State private var selectedRating: Int
@@ -28,8 +30,9 @@ struct GameEditView: View {
     @State private var showSaveError = false
     @State private var errorMessage = ""
 
-    init(game: TrackedGame) {
+    init(game: TrackedGame, onDelete: @escaping () -> Void = {}) {
         self.game = game
+        self.onDelete = onDelete
 
         _selectedStatus = State(initialValue: game.status)
         _selectedRating = State(initialValue: game.rating)
@@ -112,6 +115,12 @@ struct GameEditView: View {
                 }
                 .disabled(selectedRating == 0)
             }
+            
+            Section {
+                Button("Delete Game", role: .destructive) {
+                    gameToDelete = game
+                }
+            }
         }
         .navigationTitle("Edit Game details")
         .navigationBarTitleDisplayMode(.inline)
@@ -133,6 +142,10 @@ struct GameEditView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage)
+        }
+        .confirmGameDeletion(for: $gameToDelete) { _ in
+            onDelete()
+            dismiss()
         }
     }
 

@@ -15,7 +15,6 @@ struct ContentView: View {
 
     @State private var showingAddGame = false
     @State private var gameToDelete: TrackedGame?
-    @State private var showDeleteConfirmation = false
     @State private var showDeleteError = false
     @State private var deleteErrorMessage = ""
     
@@ -45,7 +44,6 @@ struct ContentView: View {
                     ) {
                         Button {
                             gameToDelete = game
-                            showDeleteConfirmation = true
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -82,23 +80,8 @@ struct ContentView: View {
             .sheet(isPresented: $showingAddGame) {
                 GameSearchView()
             }
-            .alert(
-                "Delete game?",
-                isPresented: $showDeleteConfirmation,
-                presenting: gameToDelete
-            ) { game in
-                Button("Cancel", role: .cancel) {
-                    gameToDelete = nil
-                }
-
-                Button("Delete", role: .destructive) {
-                    deleteGame(game)
-                    gameToDelete = nil
-                }
-            } message: { game in
-                Text(
-                    "Are you sure you want to delete \(game.title) and all associated data? This action cannot be undone."
-                )
+            .confirmGameDeletion(for: $gameToDelete) { game in
+                deleteGame(game)
             }
             .alert("Delete failed", isPresented: $showDeleteError) {
                 Button("OK", role: .cancel) {}
@@ -107,14 +90,12 @@ struct ContentView: View {
             }
         }
     }
-    
+
     private func deleteGame(_ game: TrackedGame) {
         withAnimation {
-            modelContext.delete(game)
             do {
-                try modelContext.save()
+                try modelContext.deleteAndSave(game)
             } catch {
-                modelContext.rollback()
                 deleteErrorMessage = error.localizedDescription
                 showDeleteError = true
             }

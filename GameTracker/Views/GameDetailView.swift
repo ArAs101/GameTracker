@@ -6,11 +6,16 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct GameDetailView: View {
     let game: TrackedGame
 
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    
     @State private var showingEdit = false
+    @State private var deletionRequested = false
 
     var body: some View {
         ScrollView {
@@ -103,9 +108,22 @@ struct GameDetailView: View {
                 .accessibilityLabel("Edit game")
             }
         }
-        .sheet(isPresented: $showingEdit) {
+        .sheet(isPresented: $showingEdit, onDismiss: {
+            // Sheet is gone -> leave detail View
+            if deletionRequested {
+                dismiss()
+            }
+        }) {
             NavigationStack {
-                GameEditView(game: game)
+                GameEditView(game: game) {
+                    deletionRequested = true
+                }
+            }
+        }
+        .onDisappear {
+            // Delete the game only now so o View will show it afterwards
+            if deletionRequested {
+                try? modelContext.deleteAndSave(game)
             }
         }
     }
