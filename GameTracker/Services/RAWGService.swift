@@ -73,6 +73,7 @@ struct RAWGService {
             throw RAWGError.invalidURL
         }
 
+        RAWGRequestLog.record(path: path)
         let (data, response) = try await URLSession.shared.data(
             from: url
         )
