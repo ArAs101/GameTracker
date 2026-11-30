@@ -34,11 +34,7 @@ final class TrackedGame {
     }
 
     var releaseYear: String {
-        guard let releaseDate else {
-            return "Unknown year"
-        }
-
-        return String(releaseDate.prefix(4))
+        AppFormat.releaseYear(from: releaseDate)
     }
     
     // Status for display, "-" if none is set

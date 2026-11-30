@@ -14,11 +14,7 @@ struct RAWGGame: Identifiable, Decodable, Sendable {
     let backgroundImage: URL?
 
     var releaseYear: String {
-        guard let released else {
-            return "Unknown year"
-        }
-
-        return String(released.prefix(4))
+        AppFormat.releaseYear(from: released)
     }
 }
 
