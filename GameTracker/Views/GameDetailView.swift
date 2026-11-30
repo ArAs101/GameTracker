@@ -16,7 +16,10 @@ struct GameDetailView: View {
     
     @State private var showingEdit = false
     @State private var deletionRequested = false
-
+    
+    // true if loading the RAWG data failed
+    @State private var syncFailed = false
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -64,13 +67,17 @@ struct GameDetailView: View {
                 
                 Divider()
                 
-                GameMetadataView(game: game)
+                GameMetadataView(game: game, loadFailed: syncFailed)
                 
                 Divider()
                 
-                RAWGRatingView(rawgID: game.rawgID)
+                RAWGRatingView(game: game, loadFailed: syncFailed, onRetry: { Task { await syncIfNeeded() } }
+                )
             }
             .padding()
+        }
+        .task(id: game.rawgID) {
+            await syncIfNeeded()
         }
         .navigationTitle("Game details")
         .navigationBarTitleDisplayMode(.inline)
@@ -106,4 +113,19 @@ struct GameDetailView: View {
             }
         }
     }
-}
+    
+    // Loads the RAWG data once, afterwards only if it is missing or older than two weeks
+    private func syncIfNeeded() async {
+        guard game.needsMetadataRefresh else { return }
+
+        syncFailed = false
+
+        do {
+            try await GameMetadataSync().refresh(game, in: modelContext)
+        } catch {
+            // A cancelled task (e.g., leaving the screen) is not considered a failure
+            if !Task.isCancelled {
+                syncFailed = true
+            }
+        }
+    }}
