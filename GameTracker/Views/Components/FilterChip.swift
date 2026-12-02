@@ -12,6 +12,10 @@ import SwiftUI
 struct FilterChip: View {
     let title: String
     let isSelected: Bool
+
+    // false if selecting this chip would not produce any results
+    var isAvailable: Bool = true
+
     let action: () -> Void
 
     var body: some View {
@@ -27,6 +31,9 @@ struct FilterChip: View {
                 )
         }
         .buttonStyle(.plain)
+        // Dimmed, but still tappable, so a selected chip can always be removed
+        .opacity(isAvailable || isSelected ? 1 : 0.4)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(isAvailable ? Text("") : Text("No matching games"))
     }
 }

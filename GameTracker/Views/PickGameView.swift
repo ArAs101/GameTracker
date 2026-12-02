@@ -10,7 +10,7 @@ import SwiftData
 
 struct PickGameView: View {
     @Environment(\.modelContext) private var modelContext
-    
+
     @Query(sort: \TrackedGame.title)
     private var games: [TrackedGame]
 
@@ -19,8 +19,8 @@ struct PickGameView: View {
 
     // Filters
     @State private var budget: PlaytimeBudget = .any
-    @State private var includeUnknownPlaytime = false
     @State private var selectedGenres: Set<String> = []
+    @State private var showingFilters = false
 
     // true while RAWG data is being loaded in the background
     @State private var isSyncing = false
@@ -55,7 +55,18 @@ struct PickGameView: View {
     private var availableGenres: [String] {
         Set(candidates.flatMap { $0.genres ?? [] }).sorted()
     }
+    
+    // Genres that still have at least one game after the time filter. Used to dim chips that would lead nowhere
+    private var genresWithinBudget: Set<String> {
+        var result: Set<String> = []
 
+        for game in candidates where budget.matches(playtimeHours: game.playtimeHours) {
+            result.formUnion(game.genres ?? [])
+        }
+
+        return result
+    }
+    
     private var isFiltering: Bool {
         budget != .any || !selectedGenres.isEmpty
     }
@@ -65,27 +76,8 @@ struct PickGameView: View {
         candidates.filter { $0.metadataFetchedAt == nil }.count
     }
 
-    // True if any backlog game has loaded data but no reported playtime. Deliberately independent of the genre filter, so the toggle doesn't appear and disappear while filtering
-    private var hasUnknownPlaytimeGames: Bool {
-        candidates.contains {
-            $0.metadataFetchedAt != nil && ($0.playtimeHours ?? 0) == 0
-        }
-    }
-
     private func matchesFilters(_ game: TrackedGame) -> Bool {
-        matchesBudget(game) && matchesGenres(game)
-    }
-
-    private func matchesBudget(_ game: TrackedGame) -> Bool {
-        guard budget != .any else { return true }
-
-        // Without RAWG data we can't tell yet, so the game is not "unknown", just not ready
-        guard game.metadataFetchedAt != nil else { return false }
-
-        return budget.matches(
-            playtimeHours: game.playtimeHours,
-            includingUnknown: includeUnknownPlaytime
-        )
+        budget.matches(playtimeHours: game.playtimeHours) && matchesGenres(game)
     }
 
     private func matchesGenres(_ game: TrackedGame) -> Bool {
@@ -122,89 +114,160 @@ struct PickGameView: View {
             }
             .navigationTitle("Pick a Game for me")
             .navigationBarTitleDisplayMode(.large)
+            .sheet(isPresented: $showingFilters) {
+                PickFilterView(
+                    budget: $budget,
+                    selectedGenres: $selectedGenres,
+                    availableGenres: availableGenres,
+                    genresWithinBudget: genresWithinBudget
+                )
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                RAWGAttributionFooter()
+                if candidates.isEmpty {
+                    RAWGAttributionFooter()
+                } else {
+                    bottomBar
+                }
             }
         }
     }
 
     private var content: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                Text("Don't know what to play next in your backlog? Let's remind you of a game you might've forgotten about!")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                PickFilterView(
-                    budget: $budget,
-                    includeUnknownPlaytime: $includeUnknownPlaytime,
-                    selectedGenres: $selectedGenres,
-                    hasunknownPlaytimeGames: hasUnknownPlaytimeGames,
-                    availableGenres: availableGenres
-                )
-
-                summary
-
-                if let game = pickedGame {
-                    NavigationLink {
-                        GameDetailView(game: game)
-                    } label: {
-                        pickedCard(game)
-                    }
-                    .buttonStyle(.plain)
-                    .id(game.rawgID)
-                    .transition(.scale(scale: 0.92).combined(with: .opacity))
-                }
-
-                pickButton
-                pickHint
+            VStack(spacing: 20) {
+                filterRow
+                result
             }
             .padding()
         }
         // A pick belongs to the filters it was drawn with. Changing them clears it, so an old pick can't reappear
         .onChange(of: budget) { _, _ in forgetPick() }
-        .onChange(of: includeUnknownPlaytime) { _, _ in forgetPick() }
         .onChange(of: selectedGenres) { _, _ in forgetPick() }
     }
 
-    // MARK: - Summary
+    // MARK: - Filter row
 
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(summaryText)
-                .foregroundStyle(.secondary)
-
-            if let note = metadataNote {
-                Text(note)
-                    .font(.footnote)
+    private var filterRow: some View {
+        Button {
+            showingFilters = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "line.3.horizontal.decrease")
                     .foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(filterTitle)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(filterSubtitle)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardStyle()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.plain)
     }
 
-    private var summaryText: String {
+    // e.g., "Up to 10 h · Action, RPG"
+    private var filterTitle: String {
+        let genres = selectedGenres.isEmpty
+            ? "All genres"
+            : selectedGenres.sorted().joined(separator: ", ")
+
+        return "\(budget.summary) · \(genres)"
+    }
+
+    private var filterSubtitle: String {
+        if isSyncing, missingMetadataCount > 0 {
+            let noun = missingMetadataCount == 1 ? "game" : "games"
+            return "Updating data for \(missingMetadataCount) \(noun)..."
+        }
+
         let total = candidates.count
 
         if isFiltering {
-            return "Matching games: \(filteredCandidates.count) of \(total)"
+            return "\(filteredCandidates.count) of \(total) games match"
         }
 
         let noun = total == 1 ? "game" : "games"
-        return "\(total) \(noun) in your backlog (Status Planned or Paused)"
+        return "\(total) \(noun) in your backlog"
     }
 
-    // Explains why games without RAWG data are missing from filtered results
-    private var metadataNote: String? {
-        guard isFiltering, missingMetadataCount > 0 else { return nil }
+    // MARK: - Result
 
-        let noun = missingMetadataCount == 1 ? "game" : "games"
-
-        return isSyncing
-            ? "Loading RAWG data for \(missingMetadataCount) \(noun)..."
-            : "Not included: \(missingMetadataCount) \(noun) without RAWG data yet."
+    @ViewBuilder
+    private var result: some View {
+        if let game = pickedGame {
+            NavigationLink {
+                GameDetailView(game: game)
+            } label: {
+                pickedCard(game)
+            }
+            .buttonStyle(.plain)
+            .id(game.rawgID)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        } else if filteredCandidates.isEmpty {
+            noMatchHint
+        } else {
+            introText
+        }
     }
 
-    // MARK: - Picking
+    private var introText: some View {
+        Text("Not sure what to play next? Let's pick something from your backlog.")
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
+    }
+
+    private var noMatchHint: some View {
+        VStack(spacing: 12) {
+            Text("No game in your backlog matches these filters.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button("Reset filters") {
+                resetFilters()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 24)
+    }
+
+    // MARK: - Bottom bar
+
+    private var bottomBar: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                pickButton
+
+                if !canPick, !filteredCandidates.isEmpty {
+                    Text(singleGameHint)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
+            .background(.regularMaterial)
+            .overlay(alignment: .top) { Divider() }
+
+            RAWGAttributionFooter()
+        }
+    }
 
     private var pickButton: some View {
         Button {
@@ -227,32 +290,13 @@ struct PickGameView: View {
         )
     }
 
-    @ViewBuilder
-    private var pickHint: some View {
-        if filteredCandidates.isEmpty {
-            VStack(spacing: 8) {
-                Text("No game in your backlog matches these filters.")
-                    .foregroundStyle(.secondary)
-
-                Button("Reset filters") {
-                    resetFilters()
-                }
-            }
-        } else if !canPick {
-            Text(singleGameHint)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-    }
-
     private var singleGameHint: String {
-        if isFiltering {
-            return "That's the only game matching your filters. Adjust them to have something else to pick from."
-        }
-
-        return "That's the only game in your backlog. Set more games to Planned or Paused to have something else to pick from."
+        isFiltering
+            ? "That's the only game matching your filters."
+            : "That's the only game in your backlog."
     }
+
+    // MARK: - Picking
 
     private func pickRandomGame() {
         // Do not pick the same game twice in a row
@@ -273,7 +317,6 @@ struct PickGameView: View {
 
     private func resetFilters() {
         budget = .any
-        includeUnknownPlaytime = false
         selectedGenres = []
     }
 
@@ -299,13 +342,10 @@ struct PickGameView: View {
                 Text("Status: \(game.displayStatus)")
                     .font(.subheadline)
 
-                if let details = metadataText(for: game) {
-                    Text(details)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text(metadataText(for: game))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-
             .frame(maxWidth: .infinity, alignment: .leading)
             // Always take the full height of the text
             .fixedSize(horizontal: false, vertical: true)
@@ -313,12 +353,12 @@ struct PickGameView: View {
         .cardStyle()
     }
 
-    // e.g., "80 h average playtime reported on RAWG · Action, RPG"
-    private func metadataText(for game: TrackedGame) -> String? {
+    // e.g., "80 h on average · Action, RPG"
+    private func metadataText(for game: TrackedGame) -> String {
         var parts: [String] = []
 
         if let hours = game.playtimeHours, hours > 0 {
-            parts.append("\(AppFormat.integer(hours)) h average playtime reported on RAWG")
+            parts.append("\(AppFormat.integer(hours)) h on average")
         } else {
             parts.append("No average playtime reported on RAWG")
         }
