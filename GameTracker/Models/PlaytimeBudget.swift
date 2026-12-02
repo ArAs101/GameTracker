@@ -20,18 +20,29 @@ enum PlaytimeBudget: String, CaseIterable, Identifiable {
     // Explanation for the UI
     var detail: String {
         switch self {
-        case .any: return "any length (includes games with no average reported by RAWG)"
+        case .any: return "any length"
         case .short: return "up to 10 h"
         case .medium: return "10 to 40 h"
         case .long: return "over 40 h"
         }
     }
 
-    // Whether a game with the given average playtime fits this budget. Games without playtime data only match ".any"
-    func matches(playtimeHours hours: Int?, includingUnknown: Bool = false) -> Bool {
+    // Short label for the filter row, e.g. "Up to 10 h"
+    var summary: String {
+        switch self {
+        case .any: return "Any length"
+        case .short: return "Up to 10 h"
+        case .medium: return "10 to 40 h"
+        case .long: return "Over 40 h"
+        }
+    }
+
+    // Whether a game with the given average playtime fits this budget
+    func matches(playtimeHours hours: Int?) -> Bool {
         if self == .any { return true }
 
-        guard let hours, hours > 0 else { return includingUnknown }
+        // Without playtime data we cannot tell, so the game stays in the pool and the card says so
+        guard let hours, hours > 0 else { return true }
 
         switch self {
         case .any: return true
