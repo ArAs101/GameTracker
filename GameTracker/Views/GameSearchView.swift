@@ -235,6 +235,12 @@ struct GameSearchView: View {
         } catch {
             modelContext.delete(trackedGame)
             errorMessage = error.localizedDescription
+            return
+        }
+        
+        // Load playtime, genres and rating right away, so the game is complete everywhere
+        Task {
+            try? await GameMetadataSync().refresh(trackedGame, in: modelContext)
         }
     }
 }
