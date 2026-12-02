@@ -210,7 +210,7 @@ struct PickGameView: View {
             NavigationLink {
                 GameDetailView(game: game)
             } label: {
-                pickedCard(game)
+                GameRowCard(game: game, size: .prominent, detail: .metadata)
             }
             .buttonStyle(.plain)
             .id(game.rawgID)
@@ -318,55 +318,5 @@ struct PickGameView: View {
     private func resetFilters() {
         budget = .any
         selectedGenres = []
-    }
-
-    // MARK: - Picked game card
-
-    private func pickedCard(_ game: TrackedGame) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            GameCoverView(
-                url: game.coverImageURL,
-                width: 110,
-                height: 145,
-                cornerRadius: 10
-            )
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(game.title)
-                    .font(.title3)
-                    .bold()
-
-                Text(game.releaseYear)
-                    .foregroundStyle(.secondary)
-
-                Text("Status: \(game.displayStatus)")
-                    .font(.subheadline)
-
-                Text(metadataText(for: game))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Always take the full height of the text
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .cardStyle()
-    }
-
-    // e.g., "80 h on average · Action, RPG"
-    private func metadataText(for game: TrackedGame) -> String {
-        var parts: [String] = []
-
-        if let hours = game.playtimeHours, hours > 0 {
-            parts.append("\(AppFormat.integer(hours)) h on average")
-        } else {
-            parts.append("No average playtime reported on RAWG")
-        }
-
-        if let genres = game.genres, !genres.isEmpty {
-            parts.append(genres.joined(separator: ", "))
-        }
-
-        return parts.joined(separator: " · ")
     }
 }

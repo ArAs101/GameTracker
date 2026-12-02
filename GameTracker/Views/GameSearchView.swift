@@ -16,7 +16,7 @@ private final class SearchDebouncer: ObservableObject {
     init() {
         output = input
             .debounce(
-                for: .milliseconds(1000),
+                for: .milliseconds(500),
                 scheduler: DispatchQueue.main
             )
             .eraseToAnyPublisher()

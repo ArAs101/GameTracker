@@ -122,7 +122,7 @@ struct GameDetailView: View {
             }
         }
         .onDisappear {
-            // Delete the game only now so o View will show it afterwards
+            // Delete the game only now so no View will show it afterwards
             if deletionRequested {
                 try? modelContext.deleteAndSave(game)
             }
