@@ -64,7 +64,7 @@ struct ContentView: View {
         NavigationLink {
             GameDetailView(game: game)
         } label: {
-            gameCard(game)
+            GameRowCard(game: game, size: .compact, detail: .rating)
         }
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
@@ -94,33 +94,5 @@ struct ContentView: View {
                 deleteError = error.localizedDescription
             }
         }
-    }
-    
-    private func gameCard(_ game: TrackedGame) -> some View {
-        HStack(spacing: 14) {
-            GameCoverView(url: game.coverImageURL, width: 80, height: 100)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(game.title)
-                    .font(.headline)
-
-                Text(game.releaseYear)
-                    .foregroundStyle(.secondary)
-
-                Text("Status: \(game.displayStatus)")
-                    .font(.subheadline)
-
-                if game.rating > 0 {
-                    StarRatingView(rating: game.rating, font: .subheadline)
-                } else {
-                    Text("Not rated")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        .cardStyle()
     }
 }

@@ -122,14 +122,14 @@ struct GameDetailView: View {
             }
         }
         .onDisappear {
-            // Delete the game only now so o View will show it afterwards
+            // Delete the game only now so no View will show it afterwards
             if deletionRequested {
                 try? modelContext.deleteAndSave(game)
             }
         }
     }
     
-    // Loads the RAWG data if it is missing or older than two weeks. "force" ignores that and always loads
+    // Loads the RAWG data if it is missing or older than two days. "force" ignores that and always loads
     private func refreshMetadata(force: Bool = false) async {
         guard force || game.needsMetadataRefresh else { return }
         

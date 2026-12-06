@@ -62,7 +62,7 @@ struct GameEditView: View {
             }
 
             // Rating selection
-            Section("Rating") {
+            Section("My rating") {
                 HStack(spacing: 12) {
                     ForEach(1...5, id: \.self) { star in
                         Button {

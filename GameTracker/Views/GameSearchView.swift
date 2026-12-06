@@ -7,21 +7,6 @@
 
 import SwiftUI
 import SwiftData
-import Combine
-
-private final class SearchDebouncer: ObservableObject {
-    let input = PassthroughSubject<String, Never>()
-    let output: AnyPublisher<String, Never>
-
-    init() {
-        output = input
-            .debounce(
-                for: .milliseconds(1000),
-                scheduler: DispatchQueue.main
-            )
-            .eraseToAnyPublisher()
-    }
-}
 
 struct GameSearchView: View {
     @Environment(\.modelContext) private var modelContext
@@ -34,21 +19,16 @@ struct GameSearchView: View {
     @State private var isLoading = false
     @State private var hasSearched = false
     @State private var errorMessage: String?
-    @State private var searchTask: Task<Void, Never>?
-    @StateObject private var searchDebouncer = SearchDebouncer()
-    @State private var lastStartedQuery: String?
-    
+
     // Results per search term while this sheet is open, so repeating a search costs no request
     @State private var searchCache: [String: [RAWGGame]] = [:]
-    
+
     private let rawgService = RAWGService()
-    
+
     private var currentQuery: String {
-        searchTerm.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+        searchTerm.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -56,11 +36,12 @@ struct GameSearchView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
+
                     TextField("Search games", text: $searchTerm)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
                         .onSubmit {
-                            startSearch(for: currentQuery, force: true)
+                            searchNow()
                         }
                 }
                 .padding(12)
@@ -74,53 +55,11 @@ struct GameSearchView: View {
                 // List of results
                 List {
                     ForEach(results) { game in
-                        HStack(spacing: 12) {
-                            GameCoverView(url: game.backgroundImage, width: 60, height: 75)
-
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(game.name)
-                                    .font(.headline)
-
-                                Text(game.releaseYear)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer(minLength: 4)
-
-                            Button {
-                                addGame(game)
-                            } label: {
-                                Image(
-                                    systemName: isTracked(game)
-                                        ? "checkmark.circle.fill"
-                                        : "plus.circle"
-                                )
-                                .font(.title2)
-                            }
-                            .disabled(isTracked(game))
-                            .buttonStyle(.borderless)
-                        }
-                        .padding(.vertical, 4)
+                        resultRow(game)
                     }
                 }
                 .overlay {
-                    if results.isEmpty {
-                        if isLoading {
-                            ProgressView("Searching games...")
-                        } else {
-                            ContentUnavailableView(
-                                hasSearched
-                                    ? "No games found"
-                                    : "Search for a game",
-                                systemImage: "magnifyingglass",
-                                description: Text(
-                                    hasSearched
-                                        ? "Try another search term."
-                                        : "Enter a game title to search RAWG."
-                                )
-                            )
-                        }
-                    }
+                    emptyState
                 }
             }
             .navigationTitle("Add Game")
@@ -128,7 +67,6 @@ struct GameSearchView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") {
-                        searchTask?.cancel()
                         dismiss()
                     }
                 }
@@ -137,90 +75,141 @@ struct GameSearchView: View {
                 RAWGAttributionFooter()
             }
             .errorAlert("Error", message: $errorMessage)
-            .onDisappear {
-                searchTask?.cancel()
-            }
-            .onChange(of: currentQuery) { _, newQuery in
-                searchTask?.cancel()
-                isLoading = false
-                lastStartedQuery = nil
-
-                if newQuery.isEmpty {
-                    results = []
-                    hasSearched = false
-                }
-
-                searchDebouncer.input.send(newQuery)
-            }
-            .onReceive(searchDebouncer.output) { query in
-                startSearch(for: query)
+            // Runs on every change of the search text. SwiftUI cancels the previous run automatically, also when the sheet closes
+            .task(id: currentQuery) {
+                await searchAfterTyping()
             }
         }
     }
 
-    private func startSearch(
-        for query: String,
-        force: Bool = false
-    ) {
-        guard query.count >= 2,
-              query == currentQuery,
-              !isLoading else {
+    // MARK: - Rows and empty state
+
+    private func resultRow(_ game: RAWGGame) -> some View {
+        HStack(spacing: 12) {
+            GameCoverView(url: game.backgroundImage, width: 60, height: 75)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(game.name)
+                    .font(.headline)
+
+                Text(game.releaseYear)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 4)
+
+            Button {
+                addGame(game)
+            } label: {
+                Image(
+                    systemName: isTracked(game)
+                        ? "checkmark.circle.fill"
+                        : "plus.circle"
+                )
+                .font(.title2)
+            }
+            .disabled(isTracked(game))
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 4)
+    }
+
+    // Shown on top of the list while there are no results
+    @ViewBuilder
+    private var emptyState: some View {
+        if results.isEmpty {
+            if isLoading {
+                ProgressView("Searching games...")
+            } else {
+                ContentUnavailableView(
+                    hasSearched
+                        ? "No games found"
+                        : "Search for a game",
+                    systemImage: "magnifyingglass",
+                    description: Text(
+                        hasSearched
+                            ? "Try another search term."
+                            : "Enter a game title to search RAWG."
+                    )
+                )
+            }
+        }
+    }
+
+    // MARK: - Searching
+
+    // Called for every change of the search text. Waits until the user pauses typing
+    private func searchAfterTyping() async {
+        let query = currentQuery
+        isLoading = false
+
+        if query.isEmpty {
+            results = []
+            hasSearched = false
+        }
+
+        guard query.count >= 2 else { return }
+
+        // A new keystroke cancels this task while it sleeps. Task.sleep then throws, and we stop here
+        do {
+            try await Task.sleep(for: .milliseconds(500))
+        } catch {
             return
         }
 
-        guard force || lastStartedQuery != query else {
+        await search(for: query)
+    }
+
+    // Return key: search right away without waiting
+    private func searchNow() {
+        let query = currentQuery
+        guard query.count >= 2 else { return }
+
+        Task {
+            await search(for: query)
+        }
+    }
+
+    // Asks the cache first, then RAWG. Results are only shown if they still belong to the text in the field
+    private func search(for query: String) async {
+        let cacheKey = query.lowercased()
+
+        if let cached = searchCache[cacheKey] {
+            results = cached
+            hasSearched = true
             return
         }
-
-        searchTask?.cancel()
-        lastStartedQuery = query
+        
         isLoading = true
 
-        searchTask = Task {
-            await searchGames(for: query)
-        }
-    }
-
-
-
-    private func isTracked(_ game: RAWGGame) -> Bool {
-        trackedGames.contains {
-            $0.rawgID == game.id
-        }
-    }
-    
-    private func searchGames(for query: String) async {
         do {
-            try Task.checkCancellation()
+            // The request runs in its own Task, so further typing does not cancel it. RAWG has most likely counted it already, so we keep its answer in the cache
+            let games = try await Task {
+                try await rawgService.searchGames(query)
+            }.value
+            
+            searchCache[cacheKey] = games
 
-            let cacheKey = query.lowercased()
-            let games: [RAWGGame]
-
-            if let cached = searchCache[cacheKey] {
-                games = cached
-            } else {
-                games = try await rawgService.searchGames(query)
-                searchCache[cacheKey] = games
-            }
-
-            try Task.checkCancellation()
-
-            guard currentQuery == query else {
-                return
-            }
+            // The user may have kept typing while waiting for RAWG
+            guard query == currentQuery else { return }
 
             results = games
             hasSearched = true
             isLoading = false
-
         } catch {
-            guard !Task.isCancelled,
-                  currentQuery == query else {
-                return
-            }
+            // A search cancelled by further typing is not an error
+            guard !Task.isCancelled, query == currentQuery else { return }
 
             isLoading = false
             errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Adding
+
+    private func isTracked(_ game: RAWGGame) -> Bool {
+        trackedGames.contains {
+            $0.rawgID == game.id
         }
     }
 
@@ -235,6 +224,12 @@ struct GameSearchView: View {
         } catch {
             modelContext.delete(trackedGame)
             errorMessage = error.localizedDescription
+            return
+        }
+
+        // Load playtime, genres and rating right away, so the game is complete everywhere
+        Task {
+            try? await GameMetadataSync().refresh(trackedGame, in: modelContext)
         }
     }
 }

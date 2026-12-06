@@ -8,7 +8,7 @@
 import SwiftUI
 import SwiftData
 
-// Uniform confirmation dialog for deleting a game. // The calling View determines what happens after confirmation
+// Uniform confirmation dialog for deleting a game. The calling View determines what happens after confirmation
 private struct GameDeletionConfirmation: ViewModifier {
     @Binding var game: TrackedGame?
     let onConfirm: (TrackedGame) -> Void
