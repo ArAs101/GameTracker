@@ -9,7 +9,7 @@
 import Foundation
 import SwiftData
 
-// Fetches playtime and genres from RAWG and saves them locally
+// Fetches playtime genres and community rating from RAWG and saves them locally
 struct GameMetadataSync {
     private let service = RAWGService()
 
@@ -50,6 +50,7 @@ struct GameMetadataSync {
         switch rawgError {
         case .missingAPIKey:
             return true
+            
             // It's unclear what error code would be returned if the API quota is used up, so below are some likely status codes enumerated to be returned
         case .httpError(let status):
             return status == 401 || status == 403 || status == 429

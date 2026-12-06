@@ -16,9 +16,6 @@ struct RAWGGameDetail: Decodable, Sendable {
     var ratingBreakdown: [RAWGRatingBucket] {
         (ratings ?? []).sorted { $0.sortOrder < $1.sortOrder }
     }
-    var hasBreakdown: Bool {
-        ratingBreakdown.contains { $0.count > 0 }
-    }
 
     // Total number of Ratings = Sum of the Categories. Fallback: ratingsCount
     var totalRatings: Int? {

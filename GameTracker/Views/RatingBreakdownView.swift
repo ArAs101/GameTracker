@@ -44,10 +44,10 @@ struct RatingBreakdownView: View {
 
     private func legendRow(_ bucket: RAWGRatingBucket) -> some View {
         let name = bucket.title.capitalized
-        let countText = AppFormat.integer(bucket.count) + " ratings"
-        let share = Double(bucket.count) / Double(total)
-        let shareText = AppFormat.percent(share)
-        
+        let noun = bucket.count == 1 ? "rating" : "ratings"
+        let countText = "\(AppFormat.integer(bucket.count)) \(noun)"
+        let shareText = AppFormat.percent(Double(bucket.count) / Double(total))
+
         return HStack(spacing: 8) {
             Circle()
                 .fill(color(for: bucket))
@@ -59,14 +59,14 @@ struct RatingBreakdownView: View {
 
             Text(countText)
                 .foregroundStyle(.secondary)
-            
-            Text("(" + shareText + " share)")
+
+            Text("(\(shareText) share)")
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, alignment: .trailing)
         }
         .font(.subheadline)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name): \(countText) ratings, \(shareText)")
+        .accessibilityLabel("\(name): \(countText), \(shareText)")
     }
 
     private func color(for bucket: RAWGRatingBucket) -> Color {

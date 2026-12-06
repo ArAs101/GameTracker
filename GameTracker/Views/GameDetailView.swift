@@ -129,7 +129,7 @@ struct GameDetailView: View {
         }
     }
     
-    // Loads the RAWG data if it is missing or older than two weeks. "force" ignores that and always loads
+    // Loads the RAWG data if it is missing or older than two days. "force" ignores that and always loads
     private func refreshMetadata(force: Bool = false) async {
         guard force || game.needsMetadataRefresh else { return }
         

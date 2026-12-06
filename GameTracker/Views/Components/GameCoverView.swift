@@ -40,7 +40,6 @@ struct GameCoverView: View {
             }
         }
         .frame(width: width, height: height)
-        .clipped()
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .task(id: url) {
             await loadImage()
