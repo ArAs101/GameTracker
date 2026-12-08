@@ -10,6 +10,18 @@ import SwiftData
 
 @main
 struct GameTrackerApp: App {
+    // Keeps the database in the app's own folder. The widget gets its data through the App Group instead
+    private let container: ModelContainer = {
+        do {
+            return try ModelContainer(
+                for: TrackedGame.self,
+                configurations: ModelConfiguration(groupContainer: .none)
+            )
+        } catch {
+            fatalError("Could not open the database: \(error)")
+        }
+    }()
+
     init() {
         // The default shared cache is small, so large cover images are dropped or never stored. Therefore, we increase it
         URLCache.shared = URLCache(
@@ -17,11 +29,11 @@ struct GameTrackerApp: App {
             diskCapacity: 200 * 1024 * 1024
         )
     }
-    
+
     var body: some Scene {
         WindowGroup {
             RootTabView()
         }
-        .modelContainer(for: TrackedGame.self)
+        .modelContainer(container)
     }
 }
